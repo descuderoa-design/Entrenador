@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#16213e" />
+  <title>Mi entrenamiento</title>
+  <style>
+    :root{
+      --bg:#f5f7fb;--card:#ffffff;--ink:#172033;--muted:#6b7280;
+      --primary:#1f6feb;--primary-2:#174ea6;--line:#e5e7eb;
+      --success:#138a5b;--danger:#b42318;--shadow:0 10px 30px rgba(23,32,51,.08);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+    header{background:linear-gradient(135deg,#16213e,#1f6feb);color:white;padding:24px 18px 28px}
+    header .wrap{max-width:1100px;margin:auto}
+    h1{margin:0 0 6px;font-size:clamp(1.65rem,4vw,2.4rem)}
+    header p{margin:0;opacity:.9}
+    main{max-width:1100px;margin:-14px auto 40px;padding:0 14px}
+    .tabs{display:flex;gap:8px;overflow:auto;padding:2px;margin-bottom:14px}
+    .tab{border:0;background:#e8eef8;color:#26344d;padding:11px 16px;border-radius:999px;font-weight:700;cursor:pointer;white-space:nowrap}
+    .tab.active{background:var(--primary);color:white}
+    .panel{display:none}.panel.active{display:block}
+    .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+    .span-4{grid-column:span 4}.span-6{grid-column:span 6}.span-8{grid-column:span 8}.span-12{grid-column:span 12}
+    h2,h3{margin-top:0}
+    label{display:block;font-size:.9rem;font-weight:700;margin:12px 0 6px}
+    input,select,textarea,button{font:inherit}
+    input,select,textarea{width:100%;padding:11px 12px;border:1px solid #cfd6e2;border-radius:11px;background:white;color:var(--ink)}
+    textarea{min-height:82px;resize:vertical}
+    button.primary{width:100%;margin-top:16px;background:var(--primary);color:white;border:0;padding:12px 14px;border-radius:12px;font-weight:800;cursor:pointer}
+    button.primary:hover{background:var(--primary-2)}
+    button.secondary{border:1px solid #cfd6e2;background:white;padding:9px 12px;border-radius:10px;cursor:pointer}
+    button.danger{border:1px solid #fecaca;background:#fff5f5;color:var(--danger);padding:8px 10px;border-radius:10px;cursor:pointer}
+    .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+    .metric{background:white;border:1px solid var(--line);border-radius:16px;padding:15px}
+    .metric strong{font-size:1.55rem;display:block}
+    .metric span{color:var(--muted);font-size:.86rem}
+    .muted{color:var(--muted)}
+    .history-item{border-bottom:1px solid var(--line);padding:14px 0}
+    .history-item:last-child{border-bottom:0}
+    .history-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+    .tag{display:inline-block;padding:4px 9px;border-radius:999px;background:#edf4ff;color:#174ea6;font-size:.78rem;font-weight:800}
+    .exercise-row{display:grid;grid-template-columns:2fr .8fr .8fr .8fr auto;gap:8px;align-items:end;margin-bottom:8px}
+    .exercise-row label{margin-top:0}
+    .progress-list{display:grid;gap:12px}
+    .progress-bar{height:10px;background:#e9edf3;border-radius:999px;overflow:hidden}
+    .progress-bar > div{height:100%;background:var(--primary);border-radius:999px}
+    .empty{padding:24px;text-align:center;color:var(--muted)}
+    .actions{display:flex;flex-wrap:wrap;gap:9px}
+    canvas{width:100%;max-height:320px}
+    .note{font-size:.85rem;color:var(--muted);line-height:1.45}
+    @media(max-width:820px){
+      .span-4,.span-6,.span-8{grid-column:span 12}
+      .metrics{grid-template-columns:repeat(2,1fr)}
+      .exercise-row{grid-template-columns:1.6fr .7fr .7fr .7fr;gap:6px}
+      .exercise-row .remove-wrap{grid-column:1/-1}
+    }
+    @media(max-width:480px){
+      .metrics{grid-template-columns:1fr 1fr}
+      .card{padding:15px}
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Mi entrenamiento</h1>
+    <p>Registra fuerza, natación y carrera, y comprueba tu evolución.</p>
+  </div>
+</header>
+
+<main>
+  <div class="tabs">
+    <button class="tab active" data-tab="resumen">Resumen</button>
+    <button class="tab" data-tab="registrar">Registrar</button>
+    <button class="tab" data-tab="historial">Historial</button>
+    <button class="tab" data-tab="progreso">Progreso</button>
+    <button class="tab" data-tab="datos">Datos</button>
+  </div>
+
+  <section id="resumen" class="panel active">
+    <div class="metrics" id="metrics"></div>
+    <div class="grid" style="margin-top:14px">
+      <div class="card span-8">
+        <h2>Actividad reciente</h2>
+        <div id="recent"></div>
+      </div>
+      <div class="card span-4">
+        <h2>Objetivo semanal</h2>
+        <label for="weeklyGoal">Sesiones por semana</label>
+        <input id="weeklyGoal" type="number" min="1" max="14" value="4" />
+        <button class="primary" onclick="saveGoal()">Guardar objetivo</button>
+        <div id="goalProgress" style="margin-top:18px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="registrar" class="panel">
+    <div class="grid">
+      <div class="card span-12">
+        <h2>Nueva sesión</h2>
+        <div class="grid">
+          <div class="span-4">
+            <label>Fecha</label>
+            <input id="date" type="date" />
+          </div>
+          <div class="span-4">
+            <label>Tipo</label>
+            <select id="type" onchange="toggleTypeFields()">
+              <option value="Fuerza">Fuerza</option>
+              <option value="Natación">Natación</option>
+              <option value="Carrera">Carrera</option>
+              <option value="Caminata">Caminata</option>
+              <option value="Otro">Otro</option>
+            </select>
+          </div>
+          <div class="span-4">
+            <label>Duración (minutos)</label>
+            <input id="duration" type="number" min="1" placeholder="Ej. 45" />
+          </div>
+        </div>
+
+        <div id="strengthFields">
+          <h3 style="margin-top:22px">Ejercicios</h3>
+          <div id="exerciseList"></div>
+          <button class="secondary" onclick="addExercise()">Añadir ejercicio</button>
+        </div>
+
+        <div id="cardioFields" style="display:none">
+          <div class="grid">
+            <div class="span-6">
+              <label>Distancia</label>
+              <input id="distance" type="number" min="0" step="0.01" placeholder="Ej. 1" />
+            </div>
+            <div class="span-6">
+              <label>Unidad</label>
+              <select id="distanceUnit">
+                <option value="km">km</option>
+                <option value="m">m</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <label>Esfuerzo percibido (1–10)</label>
+        <input id="effort" type="number" min="1" max="10" placeholder="Ej. 7" />
+
+        <label>Molestias o sensaciones</label>
+        <textarea id="notes" placeholder="Ej. Rodillas bien, últimas repeticiones exigentes..."></textarea>
+
+        <button class="primary" onclick="saveWorkout()">Guardar sesión</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="historial" class="panel">
+    <div class="card">
+      <div class="history-top">
+        <div>
+          <h2>Historial</h2>
+          <p class="muted">Tus sesiones se guardan en este dispositivo.</p>
+        </div>
+        <select id="historyFilter" onchange="renderHistory()" style="max-width:180px">
+          <option value="Todos">Todos</option>
+          <option value="Fuerza">Fuerza</option>
+          <option value="Natación">Natación</option>
+          <option value="Carrera">Carrera</option>
+          <option value="Caminata">Caminata</option>
+          <option value="Otro">Otro</option>
+        </select>
+      </div>
+      <div id="history"></div>
+    </div>
+  </section>
+
+  <section id="progreso" class="panel">
+    <div class="grid">
+      <div class="card span-6">
+        <h2>Volumen de fuerza</h2>
+        <p class="muted">Carga total aproximada: series × repeticiones × peso.</p>
+        <canvas id="strengthChart" width="700" height="320"></canvas>
+      </div>
+      <div class="card span-6">
+        <h2>Distancia de cardio</h2>
+        <p class="muted">Natación, carrera y caminata agrupadas por sesión.</p>
+        <canvas id="cardioChart" width="700" height="320"></canvas>
+      </div>
+      <div class="card span-12">
+        <h2>Mejores marcas por ejercicio</h2>
+        <div id="personalBests" class="progress-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="datos" class="panel">
+    <div class="card">
+      <h2>Copia de seguridad</h2>
+      <p class="note">Los datos se guardan únicamente en el navegador. Conviene exportarlos periódicamente si vas a cambiar de móvil u ordenador.</p>
+      <div class="actions">
+        <button class="secondary" onclick="exportJSON()">Exportar copia JSON</button>
+        <button class="secondary" onclick="exportCSV()">Exportar CSV</button>
+        <label class="secondary" style="margin:0;cursor:pointer">
+          Importar JSON
+          <input type="file" accept=".json" onchange="importJSON(event)" style="display:none">
+        </label>
+        <button class="danger" onclick="clearAll()">Borrar todos los datos</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const STORAGE_KEY = "mi_entrenamiento_workouts_v1";
+const GOAL_KEY = "mi_entrenamiento_goal_v1";
+let workouts = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+document.getElementById("date").valueAsDate = new Date();
+
+document.querySelectorAll(".tab").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(btn.dataset.tab).classList.add("active");
+    if(btn.dataset.tab==="progreso") renderProgress();
+  });
+});
+
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2); }
+
+function addExercise(data={name:"",sets:3,reps:10,weight:2}){
+  const row=document.createElement("div");
+  row.className="exercise-row";
+  row.innerHTML=`
+    <div><label>Ejercicio</label><input class="ex-name" placeholder="Ej. Sentadilla" value="${escapeHtml(data.name)}"></div>
+    <div><label>Series</label><input class="ex-sets" type="number" min="1" value="${data.sets}"></div>
+    <div><label>Reps.</label><input class="ex-reps" type="number" min="1" value="${data.reps}"></div>
+    <div><label>Kg</label><input class="ex-weight" type="number" min="0" step="0.5" value="${data.weight}"></div>
+    <div class="remove-wrap"><button class="danger" onclick="this.closest('.exercise-row').remove()">Quitar</button></div>`;
+  document.getElementById("exerciseList").appendChild(row);
+}
+
+["Sentadilla con mancuernas","Remo con mancuerna","Press de pecho en el suelo","Peso muerto rumano","Press de hombros","Curl de bíceps"].forEach((n,i)=>{
+  if(i<4) addExercise({name:n,sets:3,reps:10,weight:2});
+});
+
+function toggleTypeFields(){
+  const type=document.getElementById("type").value;
+  const strength=type==="Fuerza";
+  document.getElementById("strengthFields").style.display=strength?"block":"none";
+  document.getElementById("cardioFields").style.display=strength?"none":"block";
+}
+
+function saveWorkout(){
+  const type=document.getElementById("type").value;
+  const date=document.getElementById("date").value;
+  const duration=Number(document.getElementById("duration").value||0);
+  if(!date || !duration){ alert("Indica la fecha y la duración."); return; }
+
+  let exercises=[];
+  let distance=null, distanceUnit=null;
+  if(type==="Fuerza"){
+    exercises=[...document.querySelectorAll(".exercise-row")].map(r=>({
+      name:r.querySelector(".ex-name").value.trim(),
+      sets:Number(r.querySelector(".ex-sets").value||0),
+      reps:Number(r.querySelector(".ex-reps").value||0),
+      weight:Number(r.querySelector(".ex-weight").value||0)
+    })).filter(e=>e.name && e.sets && e.reps);
+    if(!exercises.length){ alert("Añade al menos un ejercicio."); return; }
+  }else{
+    distance=Number(document.getElementById("distance").value||0);
+    distanceUnit=document.getElementById("distanceUnit").value;
+  }
+
+  workouts.push({
+    id:uid(), date, type, duration,
+    effort:Number(document.getElementById("effort").value||0),
+    notes:document.getElementById("notes").value.trim(),
+    exercises, distance, distanceUnit
+  });
+  workouts.sort((a,b)=>b.date.localeCompare(a.date));
+  persist();
+  resetForm();
+  renderAll();
+  alert("Sesión guardada.");
+  document.querySelector('[data-tab="resumen"]').click();
+}
+
+function resetForm(){
+  document.getElementById("duration").value="";
+  document.getElementById("effort").value="";
+  document.getElementById("notes").value="";
+  document.getElementById("distance").value="";
+  document.getElementById("date").valueAsDate=new Date();
+}
+
+function persist(){ localStorage.setItem(STORAGE_KEY,JSON.stringify(workouts)); }
+
+function formatDate(s){
+  return new Date(s+"T12:00:00").toLocaleDateString("es-ES",{day:"2-digit",month:"short",year:"numeric"});
+}
+function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));}
+
+function sessionSummary(w){
+  if(w.type==="Fuerza"){
+    const vol=w.exercises.reduce((s,e)=>s+e.sets*e.reps*e.weight,0);
+    return `${w.exercises.length} ejercicios · ${Math.round(vol)} kg de volumen`;
+  }
+  return w.distance ? `${w.distance} ${w.distanceUnit}` : "Sin distancia";
+}
+
+function renderMetrics(){
+  const now=new Date();
+  const start=new Date(now); start.setDate(now.getDate()-6); start.setHours(0,0,0,0);
+  const week=workouts.filter(w=>new Date(w.date+"T12:00:00")>=start);
+  const mins=week.reduce((s,w)=>s+w.duration,0);
+  const force=week.filter(w=>w.type==="Fuerza").length;
+  const cardio=week.filter(w=>w.type!=="Fuerza").length;
+  const totalVol=week.filter(w=>w.type==="Fuerza").reduce((s,w)=>s+w.exercises.reduce((x,e)=>x+e.sets*e.reps*e.weight,0),0);
+  document.getElementById("metrics").innerHTML=`
+    <div class="metric"><strong>${week.length}</strong><span>sesiones últimos 7 días</span></div>
+    <div class="metric"><strong>${mins}</strong><span>minutos de actividad</span></div>
+    <div class="metric"><strong>${force}</strong><span>sesiones de fuerza</span></div>
+    <div class="metric"><strong>${Math.round(totalVol)}</strong><span>kg de volumen de fuerza</span></div>`;
+}
+
+function renderRecent(){
+  const el=document.getElementById("recent");
+  if(!workouts.length){el.innerHTML='<div class="empty">Todavía no hay sesiones registradas.</div>';return;}
+  el.innerHTML=workouts.slice(0,5).map(w=>`
+    <div class="history-item">
+      <div class="history-top">
+        <div><span class="tag">${escapeHtml(w.type)}</span><h3 style="margin:7px 0 3px">${formatDate(w.date)}</h3>
+        <div class="muted">${w.duration} min · ${escapeHtml(sessionSummary(w))}</div></div>
+      </div>
+    </div>`).join("");
+}
+
+function saveGoal(){
+  localStorage.setItem(GOAL_KEY,document.getElementById("weeklyGoal").value||4);
+  renderGoal();
+}
+function renderGoal(){
+  const goal=Number(localStorage.getItem(GOAL_KEY)||4);
+  document.getElementById("weeklyGoal").value=goal;
+  const now=new Date(); const day=(now.getDay()+6)%7;
+  const monday=new Date(now); monday.setDate(now.getDate()-day); monday.setHours(0,0,0,0);
+  const count=workouts.filter(w=>new Date(w.date+"T12:00:00")>=monday).length;
+  const pct=Math.min(100,Math.round(count/goal*100));
+  document.getElementById("goalProgress").innerHTML=`
+    <strong>${count} de ${goal} sesiones</strong>
+    <div class="progress-bar" style="margin-top:8px"><div style="width:${pct}%"></div></div>
+    <p class="note">${pct>=100?"Objetivo semanal completado.":`Te faltan ${Math.max(0,goal-count)} sesiones.`}</p>`;
+}
+
+function renderHistory(){
+  const filter=document.getElementById("historyFilter").value;
+  const data=filter==="Todos"?workouts:workouts.filter(w=>w.type===filter);
+  const el=document.getElementById("history");
+  if(!data.length){el.innerHTML='<div class="empty">No hay sesiones para este filtro.</div>';return;}
+  el.innerHTML=data.map(w=>`
+    <div class="history-item">
+      <div class="history-top">
+        <div style="flex:1">
+          <span class="tag">${escapeHtml(w.type)}</span>
+          <h3 style="margin:7px 0 3px">${formatDate(w.date)}</h3>
+          <div class="muted">${w.duration} min${w.effort?` · esfuerzo ${w.effort}/10`:""}</div>
+          ${w.type==="Fuerza"?`<div style="margin-top:8px">${w.exercises.map(e=>`${escapeHtml(e.name)}: ${e.sets}×${e.reps} con ${e.weight} kg`).join("<br>")}</div>`:
+          `<div style="margin-top:8px">${escapeHtml(sessionSummary(w))}</div>`}
+          ${w.notes?`<p class="note">${escapeHtml(w.notes)}</p>`:""}
+        </div>
+        <button class="danger" onclick="deleteWorkout('${w.id}')">Eliminar</button>
+      </div>
+    </div>`).join("");
+}
+
+function deleteWorkout(id){
+  if(!confirm("¿Eliminar esta sesión?")) return;
+  workouts=workouts.filter(w=>w.id!==id); persist(); renderAll();
+}
+function clearAll(){
+  if(!confirm("Se borrarán todos los registros. Esta acción no se puede deshacer.")) return;
+  workouts=[]; persist(); renderAll();
+}
+
+function renderProgress(){
+  const strength=workouts.filter(w=>w.type==="Fuerza").slice(0,12).reverse();
+  const cardio=workouts.filter(w=>w.type!=="Fuerza" && w.distance).slice(0,12).reverse();
+  drawBarChart("strengthChart",strength.map(w=>formatDate(w.date).slice(0,6)),strength.map(w=>w.exercises.reduce((s,e)=>s+e.sets*e.reps*e.weight,0)));
+  drawBarChart("cardioChart",cardio.map(w=>formatDate(w.date).slice(0,6)),cardio.map(w=>w.distanceUnit==="m"?w.distance/1000:w.distance));
+  renderPBs();
+}
+
+function drawBarChart(id,labels,values){
+  const c=document.getElementById(id),ctx=c.getContext("2d");
+  ctx.clearRect(0,0,c.width,c.height);
+  if(!values.length){ctx.fillStyle="#6b7280";ctx.font="16px sans-serif";ctx.fillText("Sin datos suficientes",20,40);return;}
+  const pad=45,w=c.width-pad*2,h=c.height-pad*2,max=Math.max(...values,1),bar=w/values.length*.62,gap=w/values.length;
+  ctx.strokeStyle="#cfd6e2";ctx.beginPath();ctx.moveTo(pad,pad);ctx.lineTo(pad,c.height-pad);ctx.lineTo(c.width-pad,c.height-pad);ctx.stroke();
+  values.forEach((v,i)=>{
+    const bh=(v/max)*h; const x=pad+i*gap+gap*.18; const y=c.height-pad-bh;
+    ctx.fillStyle="#1f6feb";ctx.fillRect(x,y,bar,bh);
+    ctx.fillStyle="#6b7280";ctx.font="12px sans-serif";ctx.save();ctx.translate(x+bar/2,c.height-pad+12);ctx.rotate(-.45);ctx.fillText(labels[i],0,0);ctx.restore();
+  });
+}
+
+function renderPBs(){
+  const best={};
+  workouts.filter(w=>w.type==="Fuerza").forEach(w=>w.exercises.forEach(e=>{
+    if(!best[e.name] || e.weight>best[e.name].weight || (e.weight===best[e.name].weight && e.reps>best[e.name].reps)){
+      best[e.name]={weight:e.weight,reps:e.reps,sets:e.sets,date:w.date};
+    }
+  }));
+  const entries=Object.entries(best).sort((a,b)=>b[1].weight-a[1].weight);
+  const el=document.getElementById("personalBests");
+  if(!entries.length){el.innerHTML='<div class="empty">Registra sesiones de fuerza para ver tus mejores marcas.</div>';return;}
+  const max=Math.max(...entries.map(([,v])=>v.weight),1);
+  el.innerHTML=entries.map(([name,v])=>`
+    <div>
+      <div class="history-top"><strong>${escapeHtml(name)}</strong><span>${v.weight} kg · ${v.sets}×${v.reps}</span></div>
+      <div class="progress-bar" style="margin-top:7px"><div style="width:${Math.max(4,v.weight/max*100)}%"></div></div>
+    </div>`).join("");
+}
+
+function exportJSON(){
+  download("entrenamientos.json",JSON.stringify({version:1,workouts},null,2),"application/json");
+}
+function exportCSV(){
+  const rows=[["fecha","tipo","duracion_min","esfuerzo","distancia","unidad","ejercicios","notas"]];
+  workouts.forEach(w=>rows.push([w.date,w.type,w.duration,w.effort||"",w.distance||"",w.distanceUnit||"",
+    w.exercises?.map(e=>`${e.name}: ${e.sets}x${e.reps}x${e.weight}kg`).join(" | ")||"",w.notes||""]));
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(",")).join("\n");
+  download("entrenamientos.csv","\ufeff"+csv,"text/csv;charset=utf-8");
+}
+function download(name,content,type){
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();URL.revokeObjectURL(a.href);
+}
+function importJSON(ev){
+  const file=ev.target.files[0]; if(!file)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const data=JSON.parse(r.result);
+      const incoming=Array.isArray(data)?data:data.workouts;
+      if(!Array.isArray(incoming)) throw new Error();
+      workouts=incoming; persist(); renderAll(); alert("Datos importados.");
+    }catch{alert("El archivo no es válido.");}
+  }; r.readAsText(file);
+}
+
+function renderAll(){renderMetrics();renderRecent();renderGoal();renderHistory();}
+renderAll();
+toggleTypeFields();
+</script>
+</body>
+</html>
